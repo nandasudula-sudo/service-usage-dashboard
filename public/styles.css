@@ -49,8 +49,12 @@ main { max-width: 1600px; margin-left: 220px; padding: 34px clamp(22px, 3.2vw, 5
 .page-header { display: flex; justify-content: space-between; align-items: flex-end; gap: 18px; margin-bottom: 32px; }
 .page-header .eyebrow { color: var(--green); margin-bottom: 6px; }
 h1 { font-size: clamp(2rem, 4vw, 3.25rem); font-weight: 730; line-height: 1.03; letter-spacing: -.065em; margin-bottom: 8px; }
-.filter { display: grid; gap: 5px; min-width: 168px; font-size: .78rem; font-weight: 650; }
-.filter select, #retry { background: white; color: #172b24; border: 1px solid #cbdad0; padding: 9px 12px; border-radius: 7px; }
+.filters { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.filter { display: grid; gap: 5px; min-width: 0; font-size: .78rem; font-weight: 650; }
+.filter select, .filter input, #retry, #apply { min-height: 38px; max-width: 100%; background: white; color: #172b24; border: 1px solid #cbdad0; padding: 8px 10px; border-radius: 7px; }
+#apply { background: var(--green); border-color: var(--green); color: white; cursor: pointer; }
+#apply:disabled { opacity: .55; cursor: default; }
+#range-error { margin: -18px 0 16px; }
 #retry { margin-top: 8px; }
 .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 11px; }
 .metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -102,6 +106,7 @@ td:first-child { font-weight: 650; }
 @media (max-width: 1000px) {
   .sidebar { width: 165px; padding-inline: 9px; }
   main { margin-left: 165px; }
+  .page-header { flex-wrap: wrap; }
 }
 @media (max-width: 760px) {
   .sidebar { position: static; width: auto; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; }
@@ -115,4 +120,5 @@ td:first-child { font-weight: 650; }
   .page-header { align-items: stretch; flex-direction: column; }
   .metrics, .middle { grid-template-columns: 1fr; gap: 8px; }
   .metric { padding: 11px 14px; }
+  .breakdown .panel-header { flex-wrap: wrap; }
 }

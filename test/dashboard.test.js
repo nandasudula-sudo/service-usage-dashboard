@@ -43,7 +43,29 @@ test('serves the dashboard, aggregates latest metrics, and scopes the API filter
   assert.equal(filtered.service, 'search');
   assert.equal(filtered.latest.errorRate, 9911 / 276439);
   assert.deepEqual(filtered.latestRows.map(row => row.service), ['search']);
+  assert.equal(all.worsening.service, 'search');
+  assert.ok(all.worsening.currentRate > all.worsening.baselineRate);
+  const ranged = await (await fetch(`${origin}/api/usage?from=2026-10-16&to=2026-10-20`)).json();
+  assert.equal(ranged.daily.length, 5);
+  assert.equal(ranged.latest.date, '2026-10-20');
+  assert.equal(ranged.baseline.days, 3);
+  const reversed = await fetch(`${origin}/api/usage?from=2026-10-20&to=2026-10-16`);
+  assert.equal(reversed.status, 400);
   const unknown = await fetch(`${origin}/api/usage?service=unknown`);
   assert.equal(unknown.status, 400);
   assert.deepEqual(await unknown.json(), { error: 'Unknown service.' });
+});
+
+test('date ranges respect coverage and prevent a comparison when history is too short', () => {
+  const raw = JSON.parse(readFileSync(new URL('../data/service-usage.json', import.meta.url), 'utf8'));
+  const dataset = cleanUsage(raw);
+  const dashboard = buildDashboard(dataset, 'search', { from: '2026-10-08', to: '2026-10-10' });
+  assert.equal(dashboard.baseline.days, 2);
+  assert.equal(dashboard.baseline.costDays, 1);
+  assert.equal(dashboard.baseline.cost, dashboard.daily[0].cost);
+  assert.equal(dashboard.baseline.errorRate,
+    (dashboard.daily[0].errors + dashboard.daily[1].errors) /
+    (dashboard.daily[0].requests + dashboard.daily[1].requests));
+  assert.equal(dashboard.worsening, null);
+  assert.equal(dashboard.comparedServices, 0);
 });

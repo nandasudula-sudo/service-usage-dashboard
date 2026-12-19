@@ -27,7 +27,12 @@ export function createApp() {
       if (service && !dataset.services.includes(service)) {
         return send(response, 400, JSON.stringify({ error: 'Unknown service.' }));
       }
-      return send(response, 200, JSON.stringify(buildDashboard(dataset, service)));
+      const from = url.searchParams.get('from') ?? dataset.days[0];
+      const to = url.searchParams.get('to') ?? dataset.days.at(-1);
+      if (!dataset.days.includes(from) || !dataset.days.includes(to) || from > to) {
+        return send(response, 400, JSON.stringify({ error: 'Choose a valid date range within the dataset.' }));
+      }
+      return send(response, 200, JSON.stringify(buildDashboard(dataset, service, { from, to })));
     }
     const asset = assets.get(url.pathname);
     if (asset) return send(response, 200, ...asset);

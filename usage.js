@@ -74,26 +74,41 @@ function baseline(daily) {
   };
 }
 
-export function buildDashboard(dataset, service) {
+export function buildDashboard(dataset, service, range = {}) {
   const { rows, services, days, quality } = dataset;
+  const availableRange = { from: days[0], to: days.at(-1) };
+  const from = range.from ?? availableRange.from;
+  const to = range.to ?? availableRange.to;
   const scope = service ? [service] : services;
-  const records = service ? rows.filter(row => row.service === service) : rows;
+  const records = rows.filter(row => (!service || row.service === service) && row.date >= from && row.date <= to);
   const byDay = new Map();
   for (const row of records) {
     if (!byDay.has(row.date)) byDay.set(row.date, []);
     byDay.get(row.date).push(row);
   }
-  const daily = days.map(day => summarize(day, byDay.get(day) ?? [], scope));
+  const daily = days.filter(day => day >= from && day <= to).map(day => summarize(day, byDay.get(day) ?? [], scope));
   const latest = daily.at(-1) ?? null;
   const latestRows = (byDay.get(latest?.date) ?? []).map(row => ({
     ...row,
     errorRate: row.requests > 0 ? row.errors / row.requests : null,
   })).sort((a, b) => (b.errorRate ?? -1) - (a.errorRate ?? -1));
+  const preceding = daily.slice(-8, -1);
+  const watchlist = scope.flatMap(name => {
+    const current = summarize(latest?.date, latestRows.filter(row => row.service === name), [name]);
+    const reference = baseline(preceding.map(day =>
+      summarize(day.date, (byDay.get(day.date) ?? []).filter(row => row.service === name), [name])));
+    if (current.errorRate === null || reference.errorRate === null || reference.days < 3) return [];
+    const change = current.errorRate - reference.errorRate;
+    return [{ service: name, currentRate: current.errorRate, baselineRate: reference.errorRate, change, days: reference.days }];
+  }).sort((a, b) => b.change - a.change);
   return {
     service: service ?? null,
     services,
+    availableRange,
     latest,
-    baseline: baseline(daily.slice(-8, -1)),
+    baseline: baseline(preceding),
+    worsening: watchlist.find(item => item.change >= 0.0001) ?? null,
+    comparedServices: watchlist.length,
     daily,
     latestRows,
     quality,

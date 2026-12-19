@@ -1,6 +1,6 @@
 # Service Usage Dashboard
 
-A morning dashboard for the October 1–30, 2026 service usage snapshot. Open it to compare the latest day with the prior week, find the service contributing the most errors, and inspect individual services.
+A morning dashboard for the October 1–30, 2026 service usage snapshot. Filter by service and date range, check which service's error rate rose the most, and search the breakdown by service name.
 
 ## Run locally
 
@@ -16,9 +16,9 @@ Run the tests with `npm test`.
 
 ## How it works
 
-- `server.js` serves the page and `GET /api/usage`. Add `?service=search` to scope the API response. The payload includes daily summaries, latest-day service rows, baseline values, and data coverage.
+- `server.js` serves the page and `GET /api/usage`. Optional `service`, `from`, and `to` query parameters scope the response. Dates use inclusive `YYYY-MM-DD` bounds within the snapshot.
 - `usage.js` cleans and aggregates the supplied JSON at startup. The browser uses those values to render the three metrics, trend, investigation priority, and breakdown.
-- The three latest-day numbers are requests, weighted error rate, and USD cost. The baseline uses the preceding seven calendar days. Requests and cost compare with daily averages. Error rate compares with total errors divided by total requests across the baseline days, expressed as a percentage-point change. Incomplete service-days are excluded from the baseline for their affected scope. Cost also requires all contributing cost values.
-- The investigation panel highlights the service with the most recorded errors. The breakdown sorts services by error rate so a low-volume service with a high failure rate is still visible. P95 is shown per source row.
+- The three latest-day numbers are requests, weighted error rate, and USD cost. The latest day is the selected end date. The baseline uses up to seven preceding calendar days within the selected range. Requests and cost compare with daily averages. Error rate compares with total errors divided by total requests across the baseline days, expressed as a percentage-point change. Incomplete service-days are excluded from the baseline for their affected scope. Cost also requires all contributing cost values.
+- Error rate watch highlights the largest service-level increase of at least 0.01 percentage points, with a minimum of three usable prior days. The breakdown sorts by error rate and supports a case-insensitive search by service name. P95 is shown per source row.
 
 See [SUBMISSION.md](SUBMISSION.md) for the data decisions and verification.

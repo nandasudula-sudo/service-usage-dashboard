@@ -15,7 +15,7 @@ The original JSON is in `data/`. Cleanup and calculations are in `usage.js`. The
 
 ## Did you check your own work?
 
-`npm test` checks cleanup against the supplied fixture and exercises the page and API over HTTP. It verifies eight services across thirty days, the missing gateway observation, the latest aggregate totals, the filtered Search error rate, and rejection of an unknown service.
+`npm test` checks cleanup against the supplied fixture and exercises the page and API over HTTP. It covers the missing gateway observation, the latest totals, service and date filters, invalid ranges, and the worsening-service callout. It also checks that a missing cost only affects the cost baseline and that short ranges suppress the callout.
 
 The October 30 snapshot reports 1,693,167 requests, a 0.76% error rate, and $638.99 in cost. Search contributed 9,911 of 12,884 recorded errors.
 

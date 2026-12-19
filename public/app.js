@@ -3,6 +3,12 @@ const filter = byId('service');
 const status = byId('status');
 const dashboard = byId('dashboard');
 const retry = byId('retry');
+const fromInput = byId('from');
+const toInput = byId('to');
+const apply = byId('apply');
+const rangeError = byId('range-error');
+const search = byId('service-search');
+let currentDashboard;
 const count = new Intl.NumberFormat('en-US');
 const currency = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' });
 const calendar = new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
@@ -95,14 +101,18 @@ function renderChart(daily) {
   byId('chart-dates').replaceChildren(...[...new Set(labelIndices)].map(index => element('span', dayLabel(daily[index].date))));
 }
 
-function renderServices(latest, rows, selectedService) {
-  const leading = rows.reduce((leader, row) => !leader || row.errors > leader.errors ? row : leader, null);
-  byId('focus-title').textContent = leading?.errors ? leading.service : leading ? 'No errors recorded' : 'No data available';
-  byId('focus-detail').textContent = leading?.errors
-    ? selectedService
-      ? `${number(leading.errors)} errors at a ${pct(leading.errorRate)} error rate on ${dayLabel(latest.date)}.`
-      : `${number(leading.errors)} errors on ${dayLabel(latest.date)}, accounting for ${Math.round(leading.errors / latest.errors * 100)}% of recorded errors. Start here when investigating error volume.`
-    : latest.requests === null ? 'No service data for the latest day.' : 'The available records show zero errors on the latest day.';
+function renderWatch({ worsening, comparedServices, latest }) {
+  byId('focus-title').textContent = worsening?.service ?? (comparedServices ? 'No flagged increases' : 'More history needed');
+  byId('focus-detail').textContent = worsening
+    ? `${pct(worsening.currentRate)} on ${dayLabel(latest.date)} vs ${pct(worsening.baselineRate)} across ${worsening.days} prior reporting days. Up ${(worsening.change * 100).toFixed(2)} percentage points.`
+    : comparedServices
+      ? 'No comparable service rose by 0.01 percentage points or more.'
+      : 'The comparison requires a reported rate on the latest day and at least three earlier reporting days in the selected range.';
+}
+
+function renderServices({ latest, latestRows }) {
+  const query = search.value.trim().toLowerCase();
+  const rows = latestRows.filter(row => row.service.includes(query));
   byId('table-description').textContent = `${dayLabel(latest.date)} · Highest error rate first`;
   const tableRows = rows.map(row => {
     const tr = element('tr');
@@ -113,7 +123,7 @@ function renderServices(latest, rows, selectedService) {
     return tr;
   });
   if (!tableRows.length) {
-    const cell = element('td', 'No service records for the latest day.');
+    const cell = element('td', latestRows.length ? 'No services match your search.' : 'No service records for the latest day.');
     cell.colSpan = 6;
     const tr = element('tr');
     tr.append(cell);
@@ -127,6 +137,7 @@ function renderNotes(data) {
   const notes = [
     `Dataset-wide counts: ${duplicates} duplicates removed, ${conflicts} conflicting rows excluded after normalizing service names, ${missingLatency} missing latency values, and ${excludedCosts} invalid costs excluded.`,
     'Error rates divide total errors by total requests. The baseline uses complete days in the preceding seven days. Cost also requires a valid cost for each included row.',
+    'Error rate watch compares each service with its own baseline. It shows the largest increase of at least 0.01 percentage points among services with three or more usable prior days.',
   ];
   for (const missing of data.missingServiceDays) {
     notes.push(`${dayLabel(missing.date)} is missing ${missing.service}. Trend values use available records, with missing coverage marked in the chart.`);
@@ -134,24 +145,42 @@ function renderNotes(data) {
   byId('quality-notes').replaceChildren(...notes.map(note => element('li', note)));
 }
 
-async function load(service) {
-  filter.disabled = true;
+async function load() {
+  const params = new URLSearchParams();
+  if (filter.value) params.set('service', filter.value);
+  if (fromInput.value) params.set('from', fromInput.value);
+  if (toInput.value) params.set('to', toInput.value);
+  if (fromInput.value && toInput.value && fromInput.value > toInput.value) {
+    rangeError.textContent = 'The start date must be on or before the end date.';
+    rangeError.hidden = false;
+    return;
+  }
+  rangeError.hidden = true;
+  const controls = [filter, fromInput, toInput, apply];
+  controls.forEach(control => { control.disabled = true; });
   retry.hidden = true;
   dashboard.hidden = true;
   status.hidden = false;
   status.textContent = 'Loading dashboard…';
   try {
-    const query = service ? `?${new URLSearchParams({ service })}` : '';
-    const response = await fetch(`/api/usage${query}`);
+    const response = await fetch(`/api/usage?${params}`);
     if (!response.ok) throw new Error(`API returned ${response.status}`);
     const data = await response.json();
     if (filter.options.length === 1) {
       filter.append(...data.services.map(name => new Option(name, name)));
     }
+    for (const input of [fromInput, toInput]) {
+      input.min = data.availableRange.from;
+      input.max = data.availableRange.to;
+    }
+    fromInput.value = data.daily[0].date;
+    toInput.value = data.latest.date;
+    currentDashboard = data;
     byId('date-range').textContent = `${dayLabel(data.daily[0].date)} – ${dayLabel(data.latest.date)}, ${data.latest.date.slice(0, 4)}`;
     renderMetrics(data.latest, data.baseline, data.daily);
     renderChart(data.daily);
-    renderServices(data.latest, data.latestRows, data.service);
+    renderWatch(data);
+    renderServices(data);
     renderNotes(data);
     dashboard.hidden = false;
     status.hidden = true;
@@ -159,11 +188,19 @@ async function load(service) {
     status.textContent = 'Unable to load service usage. Try again.';
     retry.hidden = false;
   } finally {
-    filter.disabled = filter.options.length === 1;
+    const ready = filter.options.length > 1;
+    controls.forEach(control => { control.disabled = !ready; });
   }
 }
 
 document.querySelector('.notes-link').addEventListener('click', () => { byId('quality').open = true; });
-filter.addEventListener('change', () => load(filter.value));
-retry.addEventListener('click', () => load(filter.value));
-load('');
+byId('filters').addEventListener('submit', event => {
+  event.preventDefault();
+  load();
+});
+filter.addEventListener('change', () => {
+  if (byId('filters').reportValidity()) load();
+});
+search.addEventListener('input', () => renderServices(currentDashboard));
+retry.addEventListener('click', load);
+load();

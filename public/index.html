@@ -27,11 +27,16 @@
         <h1>Service usage</h1>
         <p id="date-range" class="muted"></p>
       </div>
-      <label class="filter">
-        <span>Service</span>
-        <select id="service" disabled><option value="">All services</option></select>
-      </label>
+      <form id="filters" class="filters">
+        <label class="filter"><span>Service</span>
+          <select id="service" disabled><option value="">All services</option></select>
+        </label>
+        <label class="filter"><span>From</span><input type="date" id="from" required disabled></label>
+        <label class="filter"><span>To</span><input type="date" id="to" required disabled></label>
+        <button id="apply" type="submit" disabled>Apply</button>
+      </form>
     </header>
+    <p id="range-error" class="coverage" role="alert" hidden></p>
     <p id="status" role="status">Loading dashboard…</p>
     <button type="button" id="retry" hidden>Retry</button>
     <div id="dashboard" hidden>
@@ -57,7 +62,7 @@
           <p id="chart-detail" class="chart-detail" aria-live="polite"></p>
         </section>
         <section class="panel focus" aria-labelledby="focus-title">
-          <p class="eyebrow">Investigation priority</p>
+          <p class="eyebrow">Error rate watch</p>
           <h2 id="focus-title"></h2>
           <p id="focus-detail"></p>
           <a href="#breakdown" class="focus-link">View service breakdown <span aria-hidden="true">→</span></a>
@@ -69,6 +74,7 @@
             <h2 id="breakdown-title">Service breakdown</h2>
             <p id="table-description" class="muted"></p>
           </div>
+          <label class="filter"><span>Search breakdown</span><input type="search" id="service-search" placeholder="Service name"></label>
         </div>
         <div class="table-wrap" tabindex="0" role="region" aria-label="Latest day service table">
           <table>
