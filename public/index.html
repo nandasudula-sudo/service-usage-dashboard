@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#102b24">
+  <title>Service usage | Ops Desk</title>
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar">
+    <a class="brand" href="#overview">
+      <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+      <span>Ops Desk<small>Service monitoring</small></span>
+    </a>
+    <nav aria-label="Dashboard sections">
+      <a class="overview-link" href="#overview"><span aria-hidden="true">◫</span> Overview</a>
+      <a href="#breakdown"><span aria-hidden="true">▤</span> Services</a>
+    </nav>
+    <a class="notes-link" href="#quality"><span aria-hidden="true">ⓘ</span> Data notes</a>
+  </aside>
+  <main id="overview">
+    <header class="page-header">
+      <div>
+        <p class="eyebrow">Operations overview</p>
+        <h1>Service usage</h1>
+        <p id="date-range" class="muted"></p>
+      </div>
+      <label class="filter">
+        <span>Service</span>
+        <select id="service" disabled><option value="">All services</option></select>
+      </label>
+    </header>
+    <p id="status" role="status">Loading dashboard…</p>
+    <button type="button" id="retry" hidden>Retry</button>
+    <div id="dashboard" hidden>
+      <section aria-labelledby="latest-title">
+        <div class="section-head">
+          <h2 id="latest-title">Latest day</h2>
+          <span class="muted" id="comparison"></span>
+        </div>
+        <div class="metrics" id="metrics"></div>
+        <p class="coverage" id="latest-coverage" hidden></p>
+      </section>
+      <div class="middle">
+        <section class="panel trend" aria-labelledby="trend-title">
+          <div class="panel-header">
+            <div>
+              <h2 id="trend-title">Error rate trend</h2>
+              <p class="muted">Daily errors as a share of requests</p>
+            </div>
+            <span class="legend"><i></i> Latest day</span>
+          </div>
+          <div id="chart" class="chart"></div>
+          <div id="chart-dates" class="chart-dates"></div>
+          <p id="chart-detail" class="chart-detail" aria-live="polite"></p>
+        </section>
+        <section class="panel focus" aria-labelledby="focus-title">
+          <p class="eyebrow">Investigation priority</p>
+          <h2 id="focus-title"></h2>
+          <p id="focus-detail"></p>
+          <a href="#breakdown" class="focus-link">View service breakdown <span aria-hidden="true">→</span></a>
+        </section>
+      </div>
+      <section class="panel breakdown" id="breakdown" aria-labelledby="breakdown-title">
+        <div class="panel-header">
+          <div>
+            <h2 id="breakdown-title">Service breakdown</h2>
+            <p id="table-description" class="muted"></p>
+          </div>
+        </div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Latest day service table">
+          <table>
+            <thead>
+              <tr><th scope="col">Service</th><th scope="col">Requests</th><th scope="col">Errors</th><th scope="col">Error rate</th><th scope="col">P95 latency</th><th scope="col">Cost</th></tr>
+            </thead>
+            <tbody id="service-rows"></tbody>
+          </table>
+        </div>
+      </section>
+      <details id="quality" class="quality">
+        <summary>Data notes</summary>
+        <ul id="quality-notes"></ul>
+      </details>
+    </div>
+  </main>
+</body>
+</html>
